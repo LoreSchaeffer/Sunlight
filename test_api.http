@@ -1,0 +1,48 @@
+# Test ESP32 REST API
+# Sostituisci <ESP32_IP> con l'indirizzo IP del tuo ESP32
+
+### Get device status
+GET http://<ESP32_IP>/api/status
+
+### Turn light ON
+POST http://<ESP32_IP>/api/power
+Content-Type: application/x-www-form-urlencoded
+
+state=true
+
+### Turn light OFF
+POST http://<ESP32_IP>/api/power
+Content-Type: application/x-www-form-urlencoded
+
+state=false
+
+### Set brightness to 75%
+POST http://<ESP32_IP>/api/brightness
+Content-Type: application/x-www-form-urlencoded
+
+value=75
+
+### Set multiple parameters via JSON
+POST http://<ESP32_IP>/api/device
+Content-Type: application/json
+
+{
+    "power": true,
+    "brightness": 50
+}
+
+### Example with curl commands:
+# 
+# # Get status
+# curl -X GET http://<ESP32_IP>/api/status
+# 
+# # Turn ON
+# curl -X POST http://<ESP32_IP>/api/power -d "state=true"
+# 
+# # Set brightness
+# curl -X POST http://<ESP32_IP>/api/brightness -d "value=80"
+# 
+# # JSON request
+# curl -X POST http://<ESP32_IP>/api/device \
+#   -H "Content-Type: application/json" \
+#   -d '{"power": true, "brightness": 60}'

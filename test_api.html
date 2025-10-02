@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test ESP32 API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        button { margin: 5px; padding: 10px 15px; font-size: 16px; }
+        .status { background: #f0f0f0; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .log { background: #f9f9f9; padding: 10px; margin: 10px 0; border-left: 3px solid #007cba; }
+        input[type="number"] { width: 60px; padding: 5px; }
+        input[type="text"] { width: 200px; padding: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test ESP32 REST API</h1>
+        
+        <div>
+            <label for="ipAddress">Indirizzo IP ESP32:</label>
+            <input type="text" id="ipAddress" value="192.168.1.16" placeholder="192.168.1.16">
+        </div>
+        
+        <h2>Controlli</h2>
+        <button onclick="getStatus()">📊 Get Status</button>
+        <button onclick="setPower(true)">💡 Accendi</button>
+        <button onclick="setPower(false)">🌙 Spegni</button>
+        
+        <div>
+            <label for="brightness">Luminosità:</label>
+            <input type="number" id="brightness" value="50" min="0" max="100">
+            <button onclick="setBrightness()">🔆 Imposta</button>
+        </div>
+        
+        <button onclick="testDeviceEndpoint()">🧪 Test /api/device (JSON)</button>
+        
+        <h2>Status</h2>
+        <div id="status" class="status">
+            Premi "Get Status" per vedere lo stato del dispositivo...
+        </div>
+        
+        <h2>Log</h2>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        function getBaseUrl() {
+            const ip = document.getElementById('ipAddress').value;
+            return `http://${ip}`;
+        }
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML = `<div class="log">[${time}] ${message}</div>` + logDiv.innerHTML;
+        }
+        
+        async function getStatus() {
+            try {
+                log('🔍 Richiesta GET /api/status...');
+                const response = await fetch(`${getBaseUrl()}/api/status`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    log('✅ Status ricevuto con successo');
+                    document.getElementById('status').innerHTML = `
+                        <strong>Status Dispositivo:</strong><br>
+                        💡 Power: ${data.power ? 'ON' : 'OFF'}<br>
+                        🔆 Brightness: ${data.brightness}%<br>
+                        🌡️ Temperature: ${data.temperature}°C<br>
+                        💧 Humidity: ${data.humidity}%<br>
+                        ☀️ Ambient Light: ${data.ambientLight}<br>
+                        🕐 Time: ${data.time}
+                    `;
+                } else {
+                    log(`❌ Errore ${response.status}: ${await response.text()}`);
+                }
+            } catch (error) {
+                log(`❌ Errore di rete: ${error.message}`);
+            }
+        }
+        
+        async function setPower(state) {
+            try {
+                log(`🔌 Richiesta POST /api/power (state=${state})...`);
+                const response = await fetch(`${getBaseUrl()}/api/power`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `state=${state}`
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Power impostato: ${data.power ? 'ON' : 'OFF'}`);
+                    getStatus(); // Refresh status
+                } else {
+                    log(`❌ Errore ${response.status}: ${await response.text()}`);
+                }
+            } catch (error) {
+                log(`❌ Errore di rete: ${error.message}`);
+            }
+        }
+        
+        async function setBrightness() {
+            const brightness = document.getElementById('brightness').value;
+            try {
+                log(`🔆 Richiesta POST /api/brightness (value=${brightness})...`);
+                const response = await fetch(`${getBaseUrl()}/api/brightness`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `value=${brightness}`
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Brightness impostato: ${data.brightness}%`);
+                    getStatus(); // Refresh status
+                } else {
+                    log(`❌ Errore ${response.status}: ${await response.text()}`);
+                }
+            } catch (error) {
+                log(`❌ Errore di rete: ${error.message}`);
+            }
+        }
+        
+        async function testDeviceEndpoint() {
+            const testData = {
+                power: true,
+                brightness: 75
+            };
+            
+            try {
+                log(`🧪 Richiesta POST /api/device con JSON...`);
+                log(`📤 Payload: ${JSON.stringify(testData)}`);
+                
+                const response = await fetch(`${getBaseUrl()}/api/device`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                log(`📥 Response Status: ${response.status}`);
+                log(`📥 Response Headers: ${JSON.stringify(Object.fromEntries(response.headers))}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Device aggiornato con successo: ${JSON.stringify(data)}`);
+                    getStatus(); // Refresh status
+                } else {
+                    const errorText = await response.text();
+                    log(`❌ Errore ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                log(`❌ Errore di rete: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>
